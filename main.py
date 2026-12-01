@@ -17,13 +17,22 @@ MIN_CHARS = 1
 MAX_CHARS = 200
 OUTPUT_PATH = "/output/entry.txt"
 
+def join_parts(*parts):
+    """Assemble an entry from its spoken parts with a single space each.
+
+    Keeps the setup and the payoff as separate literals so each can be
+    scored on its own, while the assembled line stays one plain string.
+    """
+    return " ".join(part.strip() for part in parts)
+
+
 # Candidate lines, scored against the judge brief (setup + payoff, surprise,
 # freshness, economy, reads aloud). The winner is kept; the rest are recorded
 # in the build log with their rejection reasons.
 CANDIDATES = {
-    "ai_assistant": (
-        "I told my AI assistant to act more human. "
-        "It asked for a raise, a day off, and therapy."
+    "ai_assistant": join_parts(
+        "I told my AI assistant to act more human.",
+        "It asked for a raise, a day off, and therapy.",
     ),
     "screen_time": "My phone's screen-time report called me a part-time employee.",
     "degree_table": (
@@ -80,6 +89,11 @@ def validate(text):
     # Judge brief, criterion 1 (a single line): one line, one joke.
     if "\n" in text or "\r" in text:
         problems.append("entry spans more than one line")
+
+    # Judge brief, criterion 5 (reads aloud): the line must land with
+    # terminal punctuation, so a spoken delivery ends on the payoff.
+    if text and text[-1] not in ".!?":
+        problems.append("entry does not end with terminal punctuation")
 
     return problems
 
